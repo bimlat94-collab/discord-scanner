@@ -33,7 +33,7 @@ jobs:
           PERIOD: 60d
           PIVOT_TF: D
           LOOKBACK_BARS: "2"
-          ONLY_CONFLUENCE: "false"
+          ONLY_CONFLUENCE: "True"
 
       - name: Save dedupe state
         run: |
