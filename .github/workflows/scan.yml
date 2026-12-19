@@ -1,0 +1,43 @@
+name: Stock Scanner
+
+on:
+  schedule:
+    - cron: "*/15 13-21 * * 1-5"   # every 15 min, 13:00-21:45 UTC (covers US session in EST & EDT)
+  workflow_dispatch:           # manual "Run workflow" button
+
+concurrency:
+  group: scanner
+  cancel-in-progress: false
+
+permissions:
+  contents: write              # lets the job commit state/sent.json (dedupe)
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Run scanner
+        run: python scanner.py
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          INTERVAL: 15m
+          PERIOD: 60d
+          PIVOT_TF: D
+          LOOKBACK_BARS: "2"
+          ONLY_CONFLUENCE: "false"
+
+      - name: Save dedupe state
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git add state/sent.json
+          git diff --staged --quiet || (git commit -m "Update scanner state" && git push)
